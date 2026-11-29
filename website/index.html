@@ -1,0 +1,675 @@
+<title>Chengetai Website Demo</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+/* Layout: desktop website. Full-width header with nav, content up to 1120px, two-column pages. Royal blue + coral on cool white. */
+:root {
+  --bg: #f3f6fc;
+  --surface: #ffffff;
+  --surface-2: #e9eef9;
+  --fg: #121a33;
+  --muted: #56607a;
+  --line: #d6deef;
+  --brand: #1f47c9;
+  --brand-ink: #ffffff;
+  --brand-soft: #e2e9fd;
+  --coral: #ff6b57;
+  --coral-ink: #3a0f08;
+  --ok: #138a4a;
+  --ok-soft: #dcf4e6;
+  --warn: #a35d00;
+  --warn-soft: #fdeccc;
+  --bad: #c02c2c;
+  --bad-soft: #fbe0e0;
+  --plate: #ffd43b;
+  --plate-ink: #111111;
+  --qr-bg: #ffffff;
+  --qr-fg: #0b1020;
+  --shadow: 0 1px 2px rgba(18, 26, 51, .06), 0 4px 14px rgba(18, 26, 51, .06);
+  --display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --body: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0c1222; --surface: #141c31; --surface-2: #1c2640; --fg: #e8edfb; --muted: #9aa6c4; --line: #2a3554;
+    --brand: #6f8fff; --brand-ink: #0a1030; --brand-soft: #1e2a52; --coral: #ff8a78; --coral-ink: #2b0a04;
+    --ok: #4fd18a; --ok-soft: #12321f; --warn: #f2b45a; --warn-soft: #3a2a10; --bad: #ff7a7a; --bad-soft: #3a1616;
+    --shadow: 0 1px 2px rgba(0,0,0,.3); color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0c1222; --surface: #141c31; --surface-2: #1c2640; --fg: #e8edfb; --muted: #9aa6c4; --line: #2a3554;
+  --brand: #6f8fff; --brand-ink: #0a1030; --brand-soft: #1e2a52; --coral: #ff8a78; --coral-ink: #2b0a04;
+  --ok: #4fd18a; --ok-soft: #12321f; --warn: #f2b45a; --warn-soft: #3a2a10; --bad: #ff7a7a; --bad-soft: #3a1616;
+  --shadow: 0 1px 2px rgba(0,0,0,.3); color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { min-height: 100%; }
+body { background: var(--bg); color: var(--fg); font-family: var(--body); font-size: 15px; line-height: 1.45; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--brand); }
+.shell { max-width: 460px; margin: 0 auto; min-height: 100vh; display: flex; flex-direction: column; }
+.bar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--brand); color: var(--brand-ink);
+  display: flex; align-items: center; gap: 8px; padding-block: 12px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); min-height: 56px; }
+.bar h1 { font-family: var(--display); font-size: 18px; font-weight: 600; margin: 0; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bar button { background: transparent; border: 0; color: inherit; font: inherit; font-weight: 600; padding: 6px 8px; border-radius: 8px; cursor: pointer; }
+.bar button:focus-visible { outline: 2px solid var(--brand-ink); }
+.proto { background: var(--coral); color: var(--coral-ink); font-size: 12px; font-weight: 600; text-align: center; padding: 5px 12px; letter-spacing: .02em; }
+main { flex: 1; display: flex; flex-direction: column; gap: 16px; padding-block: 18px 32px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+h2 { font-family: var(--display); font-size: 22px; font-weight: 600; margin: 0; text-wrap: balance; line-height: 1.2; }
+h3 { font-family: var(--display); font-size: 16px; font-weight: 600; margin: 0; }
+p { margin: 0; }
+.muted { color: var(--muted); }
+.small { font-size: 13px; }
+.stack { display: flex; flex-direction: column; gap: 12px; }
+.row { display: flex; gap: 10px; align-items: center; }
+.between { justify-content: space-between; }
+.wrap { flex-wrap: wrap; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 10px; }
+.label { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.field { display: flex; flex-direction: column; gap: 6px; }
+.field label { font-size: 13px; font-weight: 600; }
+input, select { font: inherit; color: var(--fg); background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px; width: 100%; }
+input:focus-visible, select:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; border-color: var(--brand); }
+.hint { font-size: 12px; color: var(--muted); }
+.err { font-size: 13px; color: var(--bad); font-weight: 500; }
+.btn { font: inherit; font-weight: 600; border-radius: 12px; padding: 14px 16px; border: 1px solid transparent; cursor: pointer; text-align: center; width: 100%; }
+.btn:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+.btn.primary { background: var(--brand); color: var(--brand-ink); }
+.btn.accent { background: var(--coral); color: var(--coral-ink); }
+.btn.ghost { background: transparent; color: var(--brand); border-color: var(--line); }
+.btn.link { background: none; border: 0; color: var(--brand); padding: 6px 0; width: auto; }
+.btn:disabled { opacity: .5; cursor: not-allowed; }
+.plate { font-family: var(--display); font-weight: 700; letter-spacing: .08em; background: var(--plate); color: var(--plate-ink); border: 2px solid var(--plate-ink); border-radius: 6px; padding: 3px 10px; font-size: 17px; white-space: nowrap; display: inline-block; }
+.plate.big { font-size: 26px; padding: 6px 16px; }
+.pill { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; border-radius: 999px; padding: 3px 10px; white-space: nowrap; }
+.pill::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.pill.ok { background: var(--ok-soft); color: var(--ok); }
+.pill.warn { background: var(--warn-soft); color: var(--warn); }
+.pill.bad { background: var(--bad-soft); color: var(--bad); }
+.profile { cursor: pointer; text-align: left; font: inherit; color: inherit; }
+.profile:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.status-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.status { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.status b { font-size: 14px; }
+.menu { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.tile { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px; text-align: left; font: inherit; color: var(--fg); cursor: pointer; display: flex; flex-direction: column; gap: 8px; min-height: 128px; box-shadow: var(--shadow); }
+.tile:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.tile .n { font-family: var(--display); font-size: 13px; font-weight: 700; color: var(--brand); background: var(--brand-soft); width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; }
+.tile strong { font-family: var(--display); font-size: 16px; font-weight: 600; line-height: 1.25; }
+.tile span { font-size: 13px; color: var(--muted); }
+.tile.hero { grid-column: 1 / -1; background: var(--brand); color: var(--brand-ink); border-color: var(--brand); min-height: 0; }
+.tile.hero span { color: inherit; opacity: .85; }
+.tile.hero .n { background: var(--brand-ink); color: var(--brand); }
+.seg { display: flex; background: var(--surface-2); border-radius: 12px; padding: 4px; gap: 4px; }
+.seg button { flex: 1; font: inherit; font-size: 13px; font-weight: 600; border: 0; background: transparent; color: var(--muted); border-radius: 9px; padding: 9px 6px; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--surface); color: var(--fg); box-shadow: var(--shadow); }
+.seg button:focus-visible { outline: 2px solid var(--brand); }
+.line { display: flex; justify-content: space-between; gap: 12px; font-variant-numeric: tabular-nums; }
+.line span:first-child { min-width: 0; }
+.line.total { font-weight: 700; font-size: 17px; border-top: 1px solid var(--line); padding-top: 10px; }
+.money { font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap; }
+.quote { display: flex; flex-direction: column; gap: 10px; }
+.quote .price { font-family: var(--display); font-size: 22px; font-weight: 700; }
+.quote ul { margin: 0; padding-left: 18px; font-size: 13px; color: var(--muted); }
+.badge { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; background: var(--coral); color: var(--coral-ink); border-radius: 6px; padding: 2px 7px; }
+.check { display: flex; gap: 12px; align-items: flex-start; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px; cursor: pointer; }
+.check input { width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--brand); flex: none; }
+.check > div { flex: 1; min-width: 0; }
+.pay { display: flex; gap: 12px; align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px; cursor: pointer; }
+.pay input { width: 20px; height: 20px; margin: 0; accent-color: var(--brand); flex: none; }
+.pay.on { border-color: var(--brand); box-shadow: 0 0 0 1px var(--brand); }
+.logo { width: 34px; height: 34px; border-radius: 9px; display: grid; place-items: center; font-family: var(--display); font-weight: 700; font-size: 14px; flex: none; }
+.cert { background: var(--surface); border: 2px solid var(--brand); border-radius: 16px; overflow: hidden; }
+.cert .top { background: var(--brand); color: var(--brand-ink); padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.cert .body { padding: 16px; display: flex; flex-direction: column; gap: 12px; align-items: center; text-align: center; }
+.qr { background: var(--qr-bg); padding: 10px; border-radius: 10px; border: 1px solid var(--line); }
+.qr canvas { display: block; width: 180px; height: 180px; image-rendering: pixelated; }
+.code { font-family: var(--display); font-size: 28px; font-weight: 700; letter-spacing: .12em; background: var(--surface-2); border: 2px dashed var(--brand); border-radius: 12px; padding: 12px 16px; text-align: center; color: var(--fg); }
+.spinner { width: 54px; height: 54px; border-radius: 50%; border: 5px solid var(--brand-soft); border-top-color: var(--brand); animation: spin 1s linear infinite; margin: 12px auto; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 3s; } }
+.center { text-align: center; align-items: center; }
+.welcome { background: var(--brand); color: var(--brand-ink); border-radius: 18px; padding: 22px 18px; display: flex; flex-direction: column; gap: 8px; }
+.welcome h2 { font-size: 26px; }
+.note { background: var(--brand-soft); border-radius: 12px; padding: 12px 14px; font-size: 13px; }
+.sheet { position: fixed; inset: 0; background: rgba(8, 12, 28, .5); display: flex; align-items: flex-end; justify-content: center; z-index: 20; }
+.sheet .panel { background: var(--surface); width: 100%; max-width: 460px; border-radius: 18px 18px 0 0; padding-block: 18px calc(18px + env(safe-area-inset-bottom, 0px)); padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: flex; flex-direction: column; gap: 6px; }
+.sheet .panel button { text-align: left; }
+@media (max-width: 360px) { .menu { grid-template-columns: 1fr; } .status-grid { grid-template-columns: 1fr; } }
+
+/* ===== Website layout ===== */
+.shell { max-width: none; }
+.bar { gap: 18px; min-height: 64px; }
+.bar .inner { max-width: 1120px; width: 100%; margin: 0 auto; display: flex; align-items: center; gap: 18px; }
+.brand { font-family: var(--display); font-size: 22px; font-weight: 700; letter-spacing: -.01em; display: flex; align-items: center; gap: 10px; }
+.brand i { font-style: normal; width: 30px; height: 30px; border-radius: 8px; background: var(--coral); color: var(--coral-ink); display: grid; place-items: center; font-size: 16px; }
+.bar nav { display: flex; gap: 4px; margin-left: auto; flex-wrap: wrap; }
+.bar nav button { padding: 8px 12px; opacity: .9; }
+.bar nav button[aria-current="page"] { background: rgba(255,255,255,.16); opacity: 1; }
+.bar nav button:hover { background: rgba(255,255,255,.12); }
+main { width: 100%; max-width: 1120px; margin: 0 auto; padding-block: 28px 56px; gap: 20px; }
+main.narrow { max-width: 600px; }
+.crumb { align-self: flex-start; }
+h2 { font-size: 28px; }
+.cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+.cols.side { grid-template-columns: 300px minmax(0, 1fr); }
+.cols.main-side { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); }
+.cols > * { min-width: 0; }
+.sticky { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 84px); }
+.grid-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+.grid-quotes { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
+.hero-web { background: var(--brand); color: var(--brand-ink); border-radius: 22px; padding: 40px 36px; display: flex; flex-direction: column; gap: 18px; }
+.hero-web h2 { font-size: 40px; line-height: 1.1; }
+.hero-web p { font-size: 17px; opacity: .9; max-width: 46ch; }
+.feats { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.feat { background: rgba(255,255,255,.1); border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 4px; }
+.feat b { font-family: var(--display); font-size: 15px; }
+.feat span { font-size: 13px; opacity: .85; }
+.menu { grid-template-columns: 1fr 1fr; gap: 14px; }
+.tile { min-height: 150px; padding: 18px; }
+.tile:hover:not(:disabled) { border-color: var(--brand); }
+.profile:hover { border-color: var(--brand); }
+.qr canvas { width: 200px; height: 200px; }
+.grid-quotes .quote > .btn { margin-top: auto; }
+@media (max-width: 860px) {
+  .cols, .cols.side, .cols.main-side { grid-template-columns: 1fr; }
+  .sticky { position: static; }
+  .hero-web { padding: 28px 20px; } .hero-web h2 { font-size: 30px; }
+  .feats { grid-template-columns: 1fr; }
+  .bar nav { margin-left: 0; }
+  .bar .inner { flex-wrap: wrap; gap: 8px; }
+}
+</style>
+
+<div class="shell">
+  <header class="bar" id="bar"></header>
+  <div class="proto">WEBSITE DEMO · sample data only · no real payments</div>
+  <main id="app"></main>
+</div>
+<div id="sheet" hidden></div>
+
+<script>
+/* ===== App name lives here only. Change it once and every screen updates. ===== */
+const APP = { name: "Chengetai", short: "CHG", helpWhatsApp: "+263 77 000 0000", helpPhone: "+263 242 000 000" };
+document.title = APP.name + " Website Demo";
+
+/* ===== Sample data (all made up) ===== */
+const TODAY = new Date(2026, 10, 29);
+const INSURERS = [
+  { id: "msasa",  name: "Msasa General",   color: "#1f7a4d", tp4: 15, rate: .045, rating: 4.4, excessTP: "US$100", excessComp: "10% of claim, min US$250", perks: ["Free towing up to 50 km", "Claims paid in 7 days"] },
+  { id: "kopje",  name: "Kopje Assurance", color: "#8a3ffc", tp4: 16, rate: .050, rating: 4.1, excessTP: "US$80",  excessComp: "10% of claim, min US$200", perks: ["Courtesy car for 5 days", "24/7 claims line"] },
+  { id: "baobab", name: "Baobab Cover",    color: "#b5522b", tp4: 14, rate: .042, rating: 3.8, excessTP: "US$120", excessComp: "15% of claim, min US$300", perks: ["Lowest price on most cars"] },
+  { id: "mopane", name: "Mopane Insurance",color: "#c28a00", tp4: 18, rate: .055, rating: 4.6, excessTP: "US$50",  excessComp: "5% of claim, min US$150", perks: ["Windscreen cover included", "Branches in 30 towns"] },
+  { id: "granite",name: "Granite Shield",  color: "#3a5a8c", tp4: 17, rate: .048, rating: 4.0, excessTP: "US$100", excessComp: "10% of claim, min US$250", perks: ["Cover for SADC travel"] },
+];
+const COVERS = { tp: "Third party", tpft: "Third party, fire & theft", comp: "Comprehensive" };
+const FEES = { zinara4: 20, radio4: 10, latePenalty: 10 }; // sample only, real fees to be confirmed with ZINARA and ZBC
+const TERMS = [4, 8, 12];
+
+function d(y, m, day) { return new Date(y, m - 1, day); }
+const sampleUser = { id: "63-2214587 F 42", name: "Tendai Moyo", phone: "+263 77 123 4567", password: "demo1234" };
+function sampleCars() {
+  return [
+    { plate: "AEZ 1234", make: "Honda", model: "Fit", year: 2014, value: 6000, insurer: "msasa", cover: "tp", insUntil: d(2026, 12, 31), zinaraUntil: d(2026, 8, 31), radioUntil: d(2026, 8, 31) },
+    { plate: "ADF 5678", make: "Honda", model: "CR-V", year: 2017, value: 14000, insurer: "mopane", cover: "comp", insUntil: d(2027, 4, 30), zinaraUntil: d(2026, 12, 31), radioUntil: d(2026, 12, 31) },
+  ];
+}
+/* Cars other people registered: what the "pay for someone else" lookup can find */
+const REGISTRY = [
+  { plate: "AFG 2468", make: "Nissan", model: "NP200", year: 2016, value: 8000, owner: "R. Ch****", ownerPhone: "+263 71 *** 8812", insurer: "kopje", cover: "tp", insUntil: d(2026, 11, 30), zinaraUntil: d(2026, 8, 31), radioUntil: d(2026, 8, 31) },
+  { plate: "ACX 9090", make: "Mazda", model: "Demio", year: 2012, value: 4500, owner: "F. Ng****", ownerPhone: "+263 78 *** 3301", insurer: "baobab", cover: "tp", insUntil: d(2027, 2, 28), zinaraUntil: d(2026, 12, 31), radioUntil: d(2026, 12, 31) },
+];
+
+/* ===== State ===== */
+let S = freshState();
+function freshState() {
+  return { view: "login", stack: [], user: null, accounts: [sampleUser], cars: [], car: null, docs: [], cart: null, tmp: {} };
+}
+
+/* ===== Helpers ===== */
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const money = (n) => "US$" + n.toFixed(2);
+const fmt = (dt) => dt.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+const insurer = (id) => INSURERS.find((i) => i.id === id);
+function daysLeft(dt) { return Math.round((dt - TODAY) / 86400000); }
+function statusPill(dt) {
+  const n = daysLeft(dt);
+  if (n < 0) return `<span class="pill bad">Expired</span>`;
+  if (n <= 31) return `<span class="pill warn">Expires soon</span>`;
+  return `<span class="pill ok">Valid</span>`;
+}
+function statusText(dt) {
+  const n = daysLeft(dt);
+  if (n < 0) return `Expired ${fmt(dt)}`;
+  return `Valid until ${fmt(dt)}`;
+}
+function endOfMonthAfter(start, months) { return new Date(start.getFullYear(), start.getMonth() + months + 1, 0); }
+function newExpiry(current, months) {
+  const start = current > TODAY ? new Date(current.getFullYear(), current.getMonth() + 1, 1) : new Date(TODAY.getFullYear(), TODAY.getMonth(), 1);
+  return endOfMonthAfter(start, months - 1);
+}
+function insPrice(ins, cover, months, car) {
+  const tp = ins.tp4 * (months / 4);
+  if (cover === "tp") return tp;
+  if (cover === "tpft") return Math.round(tp * 1.8 * 100) / 100;
+  return Math.max(Math.round(car.value * ins.rate * (months / 12) * 100) / 100, tp * 2.5);
+}
+function licenceItems(car, months, withRadio = true) {
+  const items = [{ kind: "zinara", label: "ZINARA vehicle licence", detail: `${months} months, light vehicle`, amount: FEES.zinara4 * months / 4, months, until: newExpiry(car.zinaraUntil || TODAY, months) }];
+  if (daysLeft(car.zinaraUntil || TODAY) < 0) items.push({ kind: "penalty", label: "ZINARA late penalty", detail: "Licence expired " + fmt(car.zinaraUntil), amount: FEES.latePenalty });
+  if (withRadio) items.push({ kind: "radio", label: "ZBC radio licence", detail: `${months} months`, amount: FEES.radio4 * months / 4, months, until: newExpiry(car.radioUntil || TODAY, months) });
+  return items;
+}
+function insItem(car, insId, cover, months) {
+  const ins = insurer(insId);
+  return { kind: "insurance", label: `${ins.name} insurance`, detail: `${COVERS[cover]}, ${months} months`, amount: insPrice(ins, cover, months, car), months, insurer: insId, cover, until: newExpiry(insId === car.insurer ? car.insUntil : TODAY, months) };
+}
+function rand(seed) { let h = 2166136261; for (const c of seed) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return () => { h ^= h << 13; h ^= h >>> 17; h ^= h << 5; return ((h >>> 0) % 1000) / 1000; }; }
+function makeCode() { const a = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"; const r = () => a[Math.floor(Math.random() * a.length)]; return `${APP.short}-${r()}${r()}${r()}${r()}-${Math.floor(10 + Math.random() * 89)}`; }
+function makeRef() { return "PN" + Math.floor(10000000 + Math.random() * 89999999); }
+function normPlate(s) { const t = s.toUpperCase().replace(/[^A-Z0-9]/g, ""); return t.length > 3 ? t.slice(0, 3) + " " + t.slice(3) : t; }
+
+/* ===== Navigation ===== */
+function go(view, tmp) { S.stack.push({ view: S.view, tmp: S.tmp }); S.view = view; S.tmp = tmp || {}; render(); window.scrollTo(0, 0); }
+function back() { const p = S.stack.pop(); if (!p) return; S.view = p.view; S.tmp = p.tmp; render(); }
+function reset(view) { S.stack = []; S.view = view; S.tmp = {}; render(); window.scrollTo(0, 0); }
+
+/* ===== Views ===== */
+const V = {};
+V.login = () => ({ title: "Log in", noBack: true, wide: true, html: `
+  <div class="cols main-side">
+    <section class="hero-web">
+      <p class="label" style="color:inherit;opacity:.8">Motor insurance + ZINARA, online</p>
+      <h2>Pay your car insurance, ZINARA and radio licence in one place</h2>
+      <p>Compare prices from ${INSURERS.length} insurers, pay with EcoCash, InnBucks or card, and get a digital copy straight away.</p>
+      <div class="feats">
+        <div class="feat"><b>Compare insurers</b><span>Third party, fire & theft, or comprehensive</span></div>
+        <div class="feat"><b>Licence in one go</b><span>ZINARA and ZBC radio licence together</span></div>
+        <div class="feat"><b>Pay for someone else</b><span>Just type their number plate</span></div>
+        <div class="feat"><b>Digital copy</b><span>QR code for roadblocks and tollgates</span></div>
+      </div>
+    </section>
+    <section class="card" style="padding:28px">
+      <h2 style="font-size:24px">Log in</h2>
+      <form class="stack" id="loginForm">
+        <div class="field"><label for="lid">National ID number</label><input id="lid" autocomplete="username" value="${esc(sampleUser.id)}" placeholder="e.g. 63-2214587 F 42"></div>
+        <div class="field"><label for="lpw">Password</label><input id="lpw" type="password" autocomplete="current-password" value="${esc(sampleUser.password)}"></div>
+        <p class="hint">Sample login is filled in for you (password: demo1234).</p>
+        ${S.tmp.err ? `<p class="err">${esc(S.tmp.err)}</p>` : ""}
+        <button class="btn primary" type="submit">Log in</button>
+      </form>
+      <div class="row between wrap"><button class="btn link" data-act="go" data-arg="forgot1">Forgot password?</button><button class="btn link" data-act="go" data-arg="signup">Create account</button></div>
+    </section>
+  </div>` });
+
+V.signup = () => ({ title: "Create account", html: `
+  <h2>Create your account</h2>
+  <p class="muted">Your ID number is your username. We use your phone number to send reminders and to help if you forget your password.</p>
+  <form class="stack" id="signupForm">
+    <div class="field"><label for="sid">National ID number</label><input id="sid" placeholder="e.g. 63-1234567 A 12"></div>
+    <div class="field"><label for="sname">Full name</label><input id="sname" placeholder="As on your ID"></div>
+    <div class="field"><label for="sphone">Phone number</label><input id="sphone" inputmode="tel" placeholder="+263 7X XXX XXXX"></div>
+    <div class="field"><label for="spw">Choose a password</label><input id="spw" type="password"><span class="hint">At least 8 characters, with a number.</span></div>
+    <div class="field"><label for="spw2">Type the password again</label><input id="spw2" type="password"></div>
+    ${S.tmp.err ? `<p class="err">${esc(S.tmp.err)}</p>` : ""}
+    <button class="btn primary" type="submit">Create account</button>
+  </form>` });
+
+V.forgot1 = () => ({ title: "Forgot password", html: `
+  <h2>Reset your password</h2>
+  <p class="muted">Enter your ID number. We'll send a 6-digit code by SMS to the phone number on your account.</p>
+  <form class="stack" id="f1Form">
+    <div class="field"><label for="fid">National ID number</label><input id="fid" value="${esc(sampleUser.id)}"></div>
+    ${S.tmp.err ? `<p class="err">${esc(S.tmp.err)}</p>` : ""}
+    <button class="btn primary" type="submit">Send code</button>
+  </form>` });
+
+V.forgot2 = () => ({ title: "Forgot password", html: `
+  <h2>Enter the code</h2>
+  <p class="muted">We sent a code to <b>+263 77 *** 4567</b>. In this prototype the code is <b>123456</b>.</p>
+  <form class="stack" id="f2Form">
+    <div class="field"><label for="fcode">6-digit code</label><input id="fcode" inputmode="numeric" maxlength="6" value="123456"></div>
+    <div class="field"><label for="fpw">New password</label><input id="fpw" type="password" value="newpass99"></div>
+    ${S.tmp.err ? `<p class="err">${esc(S.tmp.err)}</p>` : ""}
+    <button class="btn primary" type="submit">Save new password</button>
+  </form>` });
+
+V.forgotDone = () => ({ title: "Password changed", noBack: true, html: `
+  <div class="card center"><span class="pill ok">Done</span><h2>Password changed</h2><p class="muted">You can now log in with your new password.</p></div>
+  <button class="btn primary" data-act="logout">Back to log in</button>` });
+
+V.cars = () => ({ title: "My cars", noBack: true, wide: true, nav: "cars", html: `
+  <div class="row between wrap"><div><p class="muted">Hello, ${esc(S.user.name.split(" ")[0])}</p><h2>Choose a car</h2></div>
+    <div class="row wrap"><button class="btn ghost" style="width:auto" data-act="go" data-arg="addCar">+ Add a car</button><button class="btn accent" style="width:auto" data-act="go" data-arg="other">Pay for someone else</button></div></div>
+  <div class="grid-cards">
+    ${S.cars.length ? S.cars.map((c, i) => {
+      const worst = [c.insUntil, c.zinaraUntil].sort((a, b) => a - b)[0];
+      return `<button class="card profile" data-act="pickCar" data-arg="${i}">
+        <div class="row between"><span class="plate">${esc(c.plate)}</span>${statusPill(worst)}</div>
+        <div class="row between wrap"><span><b>${esc(c.make)} ${esc(c.model)}</b> <span class="muted">${c.year}</span></span><span class="small muted">${esc(insurer(c.insurer)?.name || "No insurer")}</span></div>
+        <div class="line small"><span class="muted">Insurance</span><span>${statusText(c.insUntil)}</span></div>
+        <div class="line small"><span class="muted">ZINARA + radio</span><span>${statusText(c.zinaraUntil)}</span></div>
+      </button>`; }).join("") : `<div class="card center"><h3>No cars yet</h3><p class="muted small">Add your first car to see its insurance and licence status.</p></div>`}
+  </div>
+  <p class="note">Paying for a family member's or employee's car? Use <b>Pay for someone else</b> and type their number plate.</p>` });
+
+V.addCar = () => ({ title: "Add a car", html: `
+  <h2>Add a car</h2>
+  <form class="stack" id="addForm">
+    <div class="field"><label for="aplate">Number plate</label><input id="aplate" placeholder="e.g. AEX 4321" autocapitalize="characters"></div>
+    <div class="row"><div class="field" style="flex:1;min-width:0"><label for="amake">Make</label><input id="amake" placeholder="Toyota"></div><div class="field" style="flex:1;min-width:0"><label for="amodel">Model</label><input id="amodel" placeholder="Corolla"></div></div>
+    <div class="row"><div class="field" style="flex:1;min-width:0"><label for="ayear">Year</label><input id="ayear" inputmode="numeric" placeholder="2015"></div><div class="field" style="flex:1;min-width:0"><label for="avalue">Value (US$)</label><input id="avalue" inputmode="numeric" placeholder="7000"></div></div>
+    <div class="field"><label for="ains">Current insurer</label><select id="ains"><option value="">None / not sure</option>${INSURERS.map((i) => `<option value="${i.id}">${esc(i.name)}</option>`).join("")}</select></div>
+    ${S.tmp.err ? `<p class="err">${esc(S.tmp.err)}</p>` : ""}
+    <button class="btn primary" type="submit">Save car</button>
+  </form>` });
+
+V.home = () => {
+  const c = S.car; const ins = insurer(c.insurer);
+  return { title: c.plate, wide: true, nav: "cars", html: `
+  <div class="cols side">
+    <aside class="stack sticky">
+      <div class="card"><span class="plate big" style="align-self:flex-start">${esc(c.plate)}</span><p><b>${esc(c.make)} ${esc(c.model)}</b> <span class="muted">${c.year}</span></p></div>
+      <div class="status"><span class="label">Insurance</span>${statusPill(c.insUntil)}<b>${statusText(c.insUntil)}</b><span class="small muted">${ins ? esc(ins.name) + " · " + COVERS[c.cover] : "No insurance on file"}</span></div>
+      <div class="status"><span class="label">ZINARA + radio</span>${statusPill(c.zinaraUntil)}<b>${statusText(c.zinaraUntil)}</b><span class="small muted">Light vehicle</span></div>
+      <button class="btn ghost" data-act="go" data-arg="docs">My documents for this car</button>
+    </aside>
+    <section class="stack">
+      <h2>What would you like to do?</h2>
+      <div class="menu">
+        <button class="tile" data-act="go" data-arg="licence"><span class="n">1</span><strong>Pay ZINARA and radio licence</strong><span>Renew both licences together</span></button>
+        <button class="tile" data-act="go" data-arg="renew" ${ins ? "" : "disabled"}><span class="n">2</span><strong>Pay my insurance</strong><span>${ins ? "Renew with " + esc(ins.name) : "No current insurer"}</span></button>
+        <button class="tile hero" data-act="go" data-arg="both" ${ins ? "" : "disabled"} style="grid-column:auto"><span class="n">3</span><strong>Do both at once</strong><span>Licence and insurance in one payment</span></button>
+        <button class="tile" data-act="go" data-arg="quotes"><span class="n">4</span><strong>See other quotes</strong><span>Compare ${INSURERS.length} insurers for your ${esc(c.make)} ${esc(c.model)}</span></button>
+      </div>
+    </section>
+  </div>` };
+};
+
+function termSeg(id, cur) { return `<div class="seg" role="group" aria-label="Choose a term">${TERMS.map((m) => `<button type="button" data-act="setTerm" data-arg="${id}:${m}" aria-pressed="${m === cur}">${m} months</button>`).join("")}</div>`; }
+function itemsBox(items) {
+  const total = items.reduce((s, i) => s + i.amount, 0);
+  return `<div class="card">${items.map((i) => `<div class="line"><span>${esc(i.label)}<br><span class="small muted">${esc(i.detail)}${i.until ? " · until " + fmt(i.until) : ""}</span></span><span class="money">${money(i.amount)}</span></div>`).join("")}<div class="line total"><span>Total</span><span class="money">${money(total)}</span></div></div>`;
+}
+
+V.licence = () => {
+  const m = S.tmp.term || 4; const items = licenceItems(S.car, m);
+  return { title: "ZINARA + radio", html: `
+  <h2>Pay ZINARA and radio licence</h2>
+  <p class="muted">For <span class="plate">${esc(S.car.plate)}</span>. Choose how long to licence the car for.</p>
+  ${termSeg("term", m)}${itemsBox(items)}
+  <p class="hint">Sample fees. Real ZINARA and ZBC fees will be confirmed before launch.</p>
+  <button class="btn primary" data-act="checkout" data-arg="licence">Continue to payment</button>` };
+};
+
+V.renew = () => {
+  const m = S.tmp.term || 4; const c = S.car; const items = [insItem(c, c.insurer, c.cover, m)];
+  return { title: "Pay my insurance", html: `
+  <h2>Renew your insurance</h2>
+  <div class="card"><div class="row"><span class="logo" style="background:${insurer(c.insurer).color};color:#fff">${esc(insurer(c.insurer).name[0])}</span><div><h3>${esc(insurer(c.insurer).name)}</h3><p class="small muted">${COVERS[c.cover]} · ${statusText(c.insUntil)}</p></div></div></div>
+  ${termSeg("term", m)}${itemsBox(items)}
+  <button class="btn primary" data-act="checkout" data-arg="renew">Continue to payment</button>
+  <button class="btn link" data-act="go" data-arg="quotes">Compare other insurers first</button>` };
+};
+
+V.both = () => {
+  const m = S.tmp.term || 4; const c = S.car; const items = [insItem(c, c.insurer, c.cover, m), ...licenceItems(c, m)];
+  return { title: "Both at once", html: `
+  <h2>Licence and insurance together</h2>
+  <p class="muted">One payment covers your ${esc(insurer(c.insurer).name)} insurance, ZINARA licence and radio licence for <span class="plate">${esc(c.plate)}</span>.</p>
+  ${termSeg("term", m)}${itemsBox(items)}
+  <button class="btn primary" data-act="checkout" data-arg="both">Continue to payment</button>` };
+};
+
+V.quotes = () => {
+  const m = S.tmp.term || 4; const cover = S.tmp.cover || "tp"; const c = S.car; const addLic = S.tmp.addLic !== false;
+  const list = INSURERS.map((i) => ({ i, p: insPrice(i, cover, m, c) })).sort((a, b) => a.p - b.p);
+  return { title: "Compare quotes", wide: true, nav: "cars", html: `
+  <h2>Quotes for your ${esc(c.make)} ${esc(c.model)} <span class="plate">${esc(c.plate)}</span></h2>
+  <div class="cols side"><div class="stack sticky">
+    <div class="seg" role="group" aria-label="Type of cover">${Object.entries(COVERS).map(([k, v]) => `<button type="button" data-act="setCover" data-arg="${k}" aria-pressed="${k === cover}">${k === "tpft" ? "Fire & theft" : v}</button>`).join("")}</div>
+    ${termSeg("term", m)}
+    <p class="small muted">${cover === "tp" ? "Third party is the legal minimum. It pays for damage you cause to other people and their property, not your own car." : cover === "tpft" ? "Third party cover, plus your own car if it's stolen or catches fire." : "Covers other people and your own car, including accidents. Priced on your car's value (US$" + c.value.toLocaleString() + ")."}</p>
+    <label class="check"><input type="checkbox" id="addLic" data-act="toggleLic" ${addLic ? "checked" : ""}><div><b>Add ZINARA and radio licence</b><p class="small muted">Pay everything in one go</p></div></label>
+  </div>
+  <div class="stack"><div class="grid-quotes">
+    ${list.map(({ i, p }, idx) => `<div class="card quote">
+      <div class="row between"><div class="row" style="min-width:0"><span class="logo" style="background:${i.color};color:#fff">${esc(i.name[0])}</span><div style="min-width:0"><h3>${esc(i.name)}</h3><p class="small muted">★ ${i.rating.toFixed(1)} · ${i.id === c.insurer ? "Your current insurer" : "Excess " + (cover === "comp" ? i.excessComp : i.excessTP)}</p></div></div>${idx === 0 ? `<span class="badge">Cheapest</span>` : ""}</div>
+      <div class="row between"><span class="price">${money(p)}</span><span class="small muted">for ${m} months</span></div>
+      <ul>${i.perks.map((x) => `<li>${esc(x)}</li>`).join("")}${i.id === c.insurer ? `<li>Excess ${esc(cover === "comp" ? i.excessComp : i.excessTP)}</li>` : ""}</ul>
+      <button class="btn ${idx === 0 ? "primary" : "ghost"}" data-act="pickQuote" data-arg="${i.id}">Choose ${esc(i.name)}</button>
+    </div>`).join("")}
+  </div>
+  <p class="hint">Sample prices from made-up insurers.</p></div></div>` };
+};
+
+V.other = () => ({ title: "Pay for someone else", html: `
+  <h2>Pay for someone else's car</h2>
+  <p class="muted">Type the number plate. We'll find the car and show what's due.</p>
+  <form class="stack" id="otherForm">
+    <div class="field"><label for="oplate">Number plate</label><input id="oplate" autocapitalize="characters" placeholder="e.g. AFG 2468" value="${esc(S.tmp.plate || "")}"></div>
+    <p class="hint">Try <b>AFG 2468</b> or <b>ACX 9090</b> (sample cars), or any other plate to see what happens when a car isn't found.</p>
+    <button class="btn primary" type="submit">Find car</button>
+  </form>` });
+
+V.otherFound = () => {
+  const c = S.tmp.car; const m = S.tmp.term || 4; const want = S.tmp.want || { lic: true, ins: true };
+  const items = [...(want.ins ? [insItem(c, c.insurer, c.cover, m)] : []), ...(want.lic ? licenceItems(c, m) : [])];
+  return { title: "Pay for someone else", html: `
+  <div class="card"><div class="row between wrap"><span class="plate big">${esc(c.plate)}</span><span class="pill ok">Car found</span></div><p><b>${esc(c.make)} ${esc(c.model)}</b> <span class="muted">${c.year}</span></p><p class="small muted">Owner: ${esc(c.owner)} (name hidden for privacy)</p></div>
+  <div class="status-grid">
+    <div class="status"><span class="label">Insurance</span>${statusPill(c.insUntil)}<b>${statusText(c.insUntil)}</b><span class="small muted">${esc(insurer(c.insurer).name)}</span></div>
+    <div class="status"><span class="label">ZINARA + radio</span>${statusPill(c.zinaraUntil)}<b>${statusText(c.zinaraUntil)}</b></div>
+  </div>
+  <h3>What do you want to pay?</h3>
+  <label class="check"><input type="checkbox" data-act="want" data-arg="lic" ${want.lic ? "checked" : ""}><div><b>ZINARA and radio licence</b></div></label>
+  <label class="check"><input type="checkbox" data-act="want" data-arg="ins" ${want.ins ? "checked" : ""}><div><b>Insurance with ${esc(insurer(c.insurer).name)}</b><p class="small muted">${COVERS[c.cover]}, same as their current policy</p></div></label>
+  <h3>Term</h3>
+  ${termSeg("term", m)}
+  ${items.length ? itemsBox(items) : `<p class="err">Choose at least one thing to pay.</p>`}
+  <p class="note">The owner gets the digital copies and collection code by SMS. You get the receipt.</p>
+  <button class="btn primary" data-act="checkout" data-arg="other" ${items.length ? "" : "disabled"}>Continue to payment</button>` };
+};
+
+V.otherMissing = () => ({ title: "Car not found", html: `
+  <div class="card center"><span class="plate big">${esc(S.tmp.plate)}</span><h2>We couldn't find this car</h2><p class="muted">It hasn't been added to ${esc(APP.name)} yet.</p></div>
+  <h3>What you can do</h3>
+  <div class="card"><h3>Pay the licence only</h3><p class="small muted">ZINARA and radio licence can be paid with just the plate and the vehicle type.</p>
+    <div class="field"><label for="vclass">Vehicle type</label><select id="vclass"><option>Light vehicle (car, under 2,300 kg)</option><option>Heavy vehicle</option><option>Motorcycle</option></select></div>
+    <button class="btn primary" data-act="missingLicence">Pay licence for ${esc(S.tmp.plate)}</button></div>
+  <div class="card"><h3>Invite the owner</h3><p class="small muted">Insurance has to be in the owner's name, so the owner needs to add the car first. We'll send them an SMS link.</p>
+    <div class="field"><label for="invphone">Owner's phone number</label><input id="invphone" inputmode="tel" placeholder="+263 7X XXX XXXX"></div>
+    ${S.tmp.invited ? `<p class="pill ok">Invite sent (sample)</p>` : `<button class="btn ghost" data-act="invite">Send invite</button>`}</div>` });
+
+V.checkout = () => {
+  const cart = S.cart; const method = S.tmp.method || "ecocash"; const total = cart.items.reduce((s, i) => s + i.amount, 0);
+  const opt = (k, name, sub, logo, col) => `<label class="pay ${method === k ? "on" : ""}"><input type="radio" name="pm" data-act="method" data-arg="${k}" ${method === k ? "checked" : ""}><span class="logo" style="background:${col};color:#fff">${logo}</span><div><b>${name}</b><p class="small muted">${sub}</p></div></label>`;
+  return { title: "Checkout", wide: true, html: `
+  <h2>Checkout</h2>
+  <div class="cols"><div class="stack">
+  <div class="row"><span class="plate">${esc(cart.car.plate)}</span><span class="muted small">${esc(cart.car.make)} ${esc(cart.car.model)}${cart.forOther ? " · paying for someone else" : ""}</span></div>
+  ${itemsBox(cart.items)}
+  <p class="note">After you pay you get a digital copy straight away, plus a code to collect the paper copy at your insurer's branch.</p>
+  </div><div class="card stack" style="padding:22px">
+  <h3>Pay with</h3>
+  <div class="stack">
+    ${opt("ecocash", "EcoCash", "Approve on your phone with your PIN", "E", "#0b5fb0")}
+    ${opt("innbucks", "InnBucks", "Approve in the InnBucks app", "I", "#e2231a")}
+    ${opt("card", "Visa / Mastercard", "Debit or credit card", "C", "#2b2f3a")}
+  </div>
+  ${method === "ecocash" ? `<div class="field"><label for="ecophone">EcoCash number</label><input id="ecophone" inputmode="tel" value="${esc(S.user.phone)}"></div>` : ""}
+  ${method === "innbucks" ? `<div class="field"><label for="innphone">InnBucks number</label><input id="innphone" inputmode="tel" value="${esc(S.user.phone)}"></div>` : ""}
+  ${method === "card" ? `<div class="field"><label for="cardno">Card number</label><input id="cardno" inputmode="numeric" value="4111 1111 1111 1111"></div><div class="row"><div class="field" style="flex:1;min-width:0"><label for="cardexp">Expiry</label><input id="cardexp" value="08/28"></div><div class="field" style="flex:1;min-width:0"><label for="cardcvv">CVV</label><input id="cardcvv" inputmode="numeric" value="123"></div></div>` : ""}
+  <p class="hint">Payments go through Paynow. In this prototype no money moves.</p>
+  <button class="btn accent" data-act="pay">Pay ${money(total)}</button></div></div>` };
+};
+
+V.paying = () => ({ title: "Paying", noBack: true, html: `
+  <div class="card center"><div class="spinner" role="status" aria-label="Waiting for payment"></div><h2>${S.tmp.method === "card" ? "Processing your card" : "Check your phone"}</h2><p class="muted">${S.tmp.method === "ecocash" ? "Enter your EcoCash PIN to approve the payment." : S.tmp.method === "innbucks" ? "Open InnBucks and approve the payment." : "This takes a few seconds."}</p></div>` });
+
+function qrCanvas(seed) {
+  const n = 25, c = document.createElement("canvas"); c.width = n; c.height = n; const g = c.getContext("2d"); const r = rand(seed);
+  const fg = getComputedStyle(document.documentElement).getPropertyValue("--qr-fg").trim() || "#000";
+  g.fillStyle = "#fff"; g.fillRect(0, 0, n, n); g.fillStyle = fg;
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (r() > .52) g.fillRect(x, y, 1, 1);
+  const finder = (x, y) => { g.fillStyle = "#fff"; g.fillRect(x - 1, y - 1, 9, 9); g.fillStyle = fg; g.fillRect(x, y, 7, 7); g.fillStyle = "#fff"; g.fillRect(x + 1, y + 1, 5, 5); g.fillStyle = fg; g.fillRect(x + 2, y + 2, 3, 3); };
+  finder(0, 0); finder(n - 7, 0); finder(0, n - 7);
+  return c;
+}
+
+function docCard(doc) {
+  const lines = doc.items.filter((i) => i.until).map((i) => `<div class="line small"><span>${esc(i.label)}</span><span>until ${fmt(i.until)}</span></div>`).join("");
+  return `<div class="cert"><div class="top"><b>${esc(APP.name)} digital copy</b><span class="pill ok" style="background:var(--brand-ink);color:var(--ok)">Paid</span></div>
+    <div class="body"><span class="plate big">${esc(doc.plate)}</span><p class="small muted">${esc(doc.car)}</p>
+    <div class="qr"><canvas data-qr="${esc(doc.ref)}" width="25" height="25" aria-label="QR code for checking this copy"></canvas></div>
+    <p class="small">Show this at a police roadblock or ZINARA tollgate. Officers scan the code to check it.</p>
+    <div style="width:100%;display:flex;flex-direction:column;gap:6px">${lines}<div class="line small muted"><span>Receipt</span><span>${esc(doc.ref)}</span></div></div></div></div>`;
+}
+function collectBox(doc) {
+  return `<div class="card center"><span class="label">Collection code for the paper copy</span><div class="code">${esc(doc.code)}</div>
+    <p class="small">Show this code at any <b>${esc(insurer(doc.collectAt).name)}</b> branch to collect your physical certificate and licence disc.</p>
+    <p class="small muted">${doc.collected ? "Collected" : "Not collected yet"} · works once only</p></div>`;
+}
+
+V.done = () => { const doc = S.tmp.doc; return { title: "Payment done", noBack: true, wide: true, html: `
+  <div class="card center"><span class="pill ok">Payment successful</span><h2>${money(doc.total)} paid</h2><p class="muted small">${esc(doc.method)} · ${esc(doc.ref)}</p>
+  ${doc.forOther ? `<p class="note">We've sent the digital copy and collection code to the owner by SMS (${esc(doc.ownerPhone)}). Your receipt is below.</p>` : ""}</div>
+  <div class="cols"><div>${docCard(doc)}</div><div class="stack">${collectBox(doc)}
+  <p class="hint">The QR code and collection code here are samples. Before launch, ZINARA and the police need to confirm they accept a digital copy.</p>
+  <button class="btn primary" data-act="toCars">${doc.forOther ? "Back to my cars" : "Back to my car"}</button></div></div>` }; };
+
+V.docs = () => {
+  const list = S.docs.filter((x) => !S.car || x.plate === S.car.plate);
+  return { title: "My documents", nav: S.car ? "cars" : "docs", html: `
+  <h2>${S.car ? "Documents for " + esc(S.car.plate) : "All my documents"}</h2>
+  ${list.length ? list.map((doc, i) => `<button class="card profile" data-act="openDoc" data-arg="${S.docs.indexOf(doc)}"><div class="row between"><span class="plate">${esc(doc.plate)}</span><span class="small muted">${fmt(TODAY)}</span></div><p class="small">${doc.items.filter((x) => x.until).map((x) => esc(x.label)).join(", ")}</p><p class="small muted">Code ${esc(doc.code)} · ${doc.collected ? "collected" : "not collected yet"}</p></button>`).join("")
+    : `<div class="card center"><h3>Nothing here yet</h3><p class="small muted">After you pay, your digital copies and collection codes show up here. They work without internet.</p></div>`}` };
+};
+V.doc = () => { const doc = S.docs[S.tmp.i]; return { title: "Digital copy", wide: true, html: `<div class="cols"><div>${docCard(doc)}</div><div>${collectBox(doc)}</div></div>` }; };
+
+V.help = () => ({ title: "Help", nav: "help", html: `
+  <h2>Talk to a person</h2>
+  <div class="card"><span class="label">WhatsApp</span><p><b>${esc(APP.helpWhatsApp)}</b></p><span class="label">Call</span><p><b>${esc(APP.helpPhone)}</b></p><p class="small muted">Monday to Saturday, 8 am to 6 pm. Sample numbers.</p></div>` });
+
+/* ===== Render ===== */
+function render() {
+  const v = V[S.view]();
+  const navBtn = (k, label, act, arg) => `<button data-act="${act}" ${arg ? `data-arg="${arg}"` : ""} ${v.nav === k ? 'aria-current="page"' : ""}>${label}</button>`;
+  $("#bar").innerHTML = `<div class="inner"><div class="brand"><i>${esc(APP.name[0])}</i>${esc(APP.name)}</div>
+    ${S.user ? `<nav aria-label="Main">${navBtn("cars", "My cars", "toCarsNav")}${navBtn("docs", "Documents", "menuGo", "docs")}${navBtn("help", "Help", "menuGo", "help")}<button data-act="logout">Log out</button></nav>` : ""}</div>`;
+  const m = $("#app"); m.className = v.wide ? "" : "narrow";
+  m.innerHTML = (!v.noBack && S.stack.length ? `<button class="btn link crumb" data-act="back">‹ Back</button>` : "") + v.html;
+  document.querySelectorAll("canvas[data-qr]").forEach((cv) => { const src = qrCanvas(cv.dataset.qr); cv.getContext("2d").drawImage(src, 0, 0); });
+}
+
+/* ===== Actions ===== */
+const A = {
+  back, go: (v) => go(v),
+  menu: () => { const s = $("#sheet"); s.hidden = false; s.innerHTML = `<div class="sheet" data-act="closeMenu"><div class="panel">
+    <button class="btn link" data-act="menuGo" data-arg="docs">All my documents</button>
+    <button class="btn link" data-act="menuGo" data-arg="help">Help</button>
+    <button class="btn link" data-act="logout">Log out</button>
+    <button class="btn ghost" data-act="closeMenu">Close</button></div></div>`; },
+  closeMenu: (a, el, ev) => { if (ev && el.classList.contains("sheet") && ev.target !== el) return; $("#sheet").hidden = true; $("#sheet").innerHTML = ""; },
+  menuGo: (v) => { $("#sheet").hidden = true; $("#sheet").innerHTML = ""; S.car = null; go(v); },
+  logout: () => { $("#sheet").hidden = true; $("#sheet").innerHTML = ""; const acc = S.accounts; S = freshState(); S.accounts = acc; render(); },
+  pickCar: (i) => { S.car = S.cars[+i]; go("home"); },
+  setTerm: (a) => { const [, m] = a.split(":"); S.tmp.term = +m; render(); },
+  setCover: (k) => { S.tmp.cover = k; render(); },
+  toggleLic: (a, el) => { S.tmp.addLic = el.checked; },
+  want: (k, el) => { S.tmp.want = { ...(S.tmp.want || { lic: true, ins: true }), [k]: el.checked }; render(); },
+  method: (k) => { S.tmp.method = k; render(); },
+  pickQuote: (id) => {
+    const m = S.tmp.term || 4, cover = S.tmp.cover || "tp", c = S.car;
+    const items = [insItem(c, id, cover, m), ...(S.tmp.addLic !== false ? licenceItems(c, m) : [])];
+    S.cart = { car: c, items, forOther: false }; go("checkout");
+  },
+  checkout: (kind) => {
+    const m = S.tmp.term || 4;
+    if (kind === "other") {
+      const c = S.tmp.car, w = S.tmp.want || { lic: true, ins: true };
+      S.cart = { car: c, forOther: true, items: [...(w.ins ? [insItem(c, c.insurer, c.cover, m)] : []), ...(w.lic ? licenceItems(c, m) : [])] };
+    } else {
+      const c = S.car;
+      const items = kind === "licence" ? licenceItems(c, m) : kind === "renew" ? [insItem(c, c.insurer, c.cover, m)] : [insItem(c, c.insurer, c.cover, m), ...licenceItems(c, m)];
+      S.cart = { car: c, items, forOther: false };
+    }
+    go("checkout");
+  },
+  missingLicence: () => {
+    const c = { plate: S.tmp.plate, make: "Unregistered", model: "car", year: "", value: 0, owner: "Unknown", ownerPhone: "the owner's phone (if you add it)", insurer: null, zinaraUntil: TODAY, radioUntil: TODAY, insUntil: TODAY };
+    S.cart = { car: c, forOther: true, items: licenceItems(c, 4) }; go("checkout");
+  },
+  invite: () => { S.tmp.invited = true; render(); },
+  pay: () => {
+    const method = S.tmp.method || "ecocash"; const cart = S.cart;
+    go("paying", { method });
+    setTimeout(() => {
+      const c = cart.car; const total = cart.items.reduce((s, i) => s + i.amount, 0);
+      for (const it of cart.items) {
+        if (it.kind === "zinara") c.zinaraUntil = it.until;
+        if (it.kind === "radio") c.radioUntil = it.until;
+        if (it.kind === "insurance") { c.insUntil = it.until; c.insurer = it.insurer; c.cover = it.cover; }
+      }
+      const ins = cart.items.find((i) => i.kind === "insurance");
+      const doc = { ref: makeRef(), code: makeCode(), plate: c.plate, car: `${c.make} ${c.model} ${c.year}`.trim(), items: cart.items, total,
+        method: { ecocash: "EcoCash", innbucks: "InnBucks", card: "Card" }[method], forOther: cart.forOther, ownerPhone: c.ownerPhone,
+        collectAt: (ins && ins.insurer) || c.insurer || "msasa", collected: false };
+      S.docs.unshift(doc);
+      S.stack = S.stack.filter((x) => ["cars", "home"].includes(x.view));
+      S.view = "done"; S.tmp = { doc }; render(); window.scrollTo(0, 0);
+    }, 2200);
+  },
+  toCars: () => { if (S.cart && !S.cart.forOther && S.car) { S.stack = [{ view: "cars", tmp: {} }]; S.view = "home"; S.tmp = {}; render(); } else { S.car = null; reset("cars"); } },
+  openDoc: (i) => go("doc", { i: +i }),
+  toCarsNav: () => { S.car = null; reset("cars"); },
+};
+
+document.addEventListener("click", (ev) => {
+  const el = ev.target.closest("[data-act]"); if (!el) return;
+  if (el.tagName === "INPUT" && el.type === "checkbox") return; // handled on change
+  if (el.tagName === "INPUT" && el.type === "radio") return;
+  const fn = A[el.dataset.act]; if (fn) { if (el.tagName !== "LABEL") ev.preventDefault(); fn(el.dataset.arg, el, ev); }
+});
+document.addEventListener("change", (ev) => {
+  const el = ev.target; if (!el.dataset || !el.dataset.act) return; const fn = A[el.dataset.act]; if (fn) fn(el.dataset.arg, el, ev);
+});
+document.addEventListener("submit", (ev) => {
+  ev.preventDefault(); const id = ev.target.id; const val = (x) => ($("#" + x)?.value || "").trim();
+  if (id === "loginForm") {
+    const acc = S.accounts.find((a) => a.id.replace(/\s/g, "").toUpperCase() === val("lid").replace(/\s/g, "").toUpperCase());
+    if (!acc || acc.password !== $("#lpw").value) { S.tmp.err = "That ID number and password don't match. Check them and try again, or reset your password."; return render(); }
+    S.user = acc; S.cars = acc === sampleUser ? (acc.cars ||= sampleCars()) : (acc.cars ||= []); reset("cars");
+  }
+  if (id === "signupForm") {
+    const pw = $("#spw").value;
+    if (!val("sid") || !val("sname") || !val("sphone")) { S.tmp.err = "Fill in your ID number, name and phone number."; return render(); }
+    if (pw.length < 8 || !/\d/.test(pw)) { S.tmp.err = "Your password needs at least 8 characters, including a number."; return render(); }
+    if (pw !== $("#spw2").value) { S.tmp.err = "The two passwords don't match."; return render(); }
+    const acc = { id: val("sid"), name: val("sname"), phone: val("sphone"), password: pw, cars: [] }; S.accounts.push(acc);
+    S.user = acc; S.cars = acc.cars; reset("cars");
+  }
+  if (id === "f1Form") { if (!val("fid")) { S.tmp.err = "Enter your ID number."; return render(); } go("forgot2"); }
+  if (id === "f2Form") {
+    if (val("fcode") !== "123456") { S.tmp.err = "That code isn't right. Check the SMS and try again."; return render(); }
+    if ($("#fpw").value.length < 8) { S.tmp.err = "Your new password needs at least 8 characters."; return render(); }
+    sampleUser.password = $("#fpw").value; S.stack = []; S.view = "forgotDone"; S.tmp = {}; render();
+  }
+  if (id === "addForm") {
+    const plate = normPlate(val("aplate"));
+    if (plate.length < 5 || !val("amake") || !val("amodel")) { S.tmp.err = "Enter the number plate, make and model."; return render(); }
+    S.cars.push({ plate, make: val("amake"), model: val("amodel"), year: +val("ayear") || 2015, value: +val("avalue") || 6000, insurer: val("ains") || null, cover: "tp", insUntil: d(2026, 11, 1), zinaraUntil: d(2026, 8, 31), radioUntil: d(2026, 8, 31) });
+    back();
+  }
+  if (id === "otherForm") {
+    const plate = normPlate(val("oplate")); if (!plate) return;
+    S.tmp.plate = plate;
+    const found = REGISTRY.find((c) => c.plate === plate) || S.accounts.flatMap((a) => a.cars || []).find((c) => c.plate === plate && !S.cars.includes(c));
+    if (found) go("otherFound", { car: found }); else go("otherMissing", { plate });
+  }
+});
+
+render();
+</script>
