@@ -1,11 +1,10 @@
 # Publishes the website version of the app to GitHub Pages
-# (https://hilton7.github.io/insurance-app/) whenever main changes.
+# (https://hilton7.github.io/insurance-app/) whenever the repo's default branch changes.
 # One-time setup: GitHub repo > Settings > Pages > Source: "GitHub Actions".
 name: Website
 
 on:
   push:
-    branches: [main]
     paths: ['mobile/**', '.github/workflows/website.yml']
   workflow_dispatch:
 
@@ -20,6 +19,8 @@ concurrency:
 
 jobs:
   build:
+    # Only publish from the default branch, not from work-in-progress branches.
+    if: github.ref_name == github.event.repository.default_branch
     runs-on: ubuntu-latest
     defaults:
       run:

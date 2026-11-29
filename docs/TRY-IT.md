@@ -107,7 +107,7 @@ If the phone can't connect (for example, on office Wi-Fi), stop the terminal wit
 - **After Stage 1 is merged:** the website can be published for free on GitHub Pages so
   anyone can open it with a normal link. One-time switch: go to
   **https://github.com/hilton7/insurance-app/settings/pages**, and under **Source**
-  choose **GitHub Actions**. After that, every change to the main version updates
+  choose **GitHub Actions**. After that, every change to the app's main branch updates
   **https://hilton7.github.io/insurance-app/** by itself.
 
 ---
