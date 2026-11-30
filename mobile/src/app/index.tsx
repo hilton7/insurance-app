@@ -22,6 +22,7 @@ export default function MyCars() {
         </View>
         {wide && (
           <Row>
+            <Button kind="ghost" label="My documents" onPress={() => router.push('/documents')} />
             <Button kind="ghost" label="+ Add a car" onPress={() => router.push('/cars/add')} />
             <Button kind="accent" label="Pay for someone else" onPress={() => router.push('/other')} />
           </Row>
@@ -63,6 +64,7 @@ export default function MyCars() {
         <View style={{ gap: 12 }}>
           {cars && cars.length > 0 && <Button kind="ghost" label="+ Add a car" onPress={() => router.push('/cars/add')} />}
           <Button kind="accent" label="Pay for someone else" onPress={() => router.push('/other')} />
+          <Button kind="ghost" label="My documents" onPress={() => router.push('/documents')} />
           <Body muted small style={{ textAlign: 'center' }}>
             Paying for a family member{'’'}s or employee{'’'}s car? Use their number plate.
           </Body>

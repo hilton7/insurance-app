@@ -62,9 +62,16 @@ async function rest(req, res, body) {
       const fn = ident(path.slice(4));
       const args = JSON.parse(body || '{}');
       const keys = Object.keys(args);
-      const sql = `select ${'public.' + fn}(${keys.map((k, i) => `${ident(k)} => $${i + 1}`).join(', ')}) as r`;
-      const r = await client.query(sql, keys.map((k) => args[k]));
-      result = r.rows[0].r;
+      const meta = (await client.query(`select p.proretset, t.typtype from pg_proc p join pg_type t on t.oid = p.prorettype where p.proname = $1 and p.pronamespace = 'public'::regnamespace limit 1`, [path.slice(4)])).rows[0];
+      const call = `public.${fn}(${keys.map((k, i) => `${ident(k)} => $${i + 1}`).join(', ')})`;
+      const vals = keys.map((k) => (args[k] !== null && typeof args[k] === 'object' ? JSON.stringify(args[k]) : args[k]));
+      if (meta && (meta.proretset || meta.typtype === 'c')) {
+        const r = await client.query(`select * from ${call}`, vals);
+        result = meta.proretset ? r.rows : (r.rows[0] && Object.values(r.rows[0]).some((v) => v !== null) ? r.rows[0] : null);
+      } else {
+        const r = await client.query(`select ${call} as r`, vals);
+        result = r.rows[0].r;
+      }
       await client.query('commit');
       return send(res, 200, result);
     }

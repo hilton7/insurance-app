@@ -69,6 +69,7 @@ export default function Login() {
         <Button kind="link" label="Forgot password?" onPress={() => router.push('/forgot')} />
         <Button kind="link" label="Create account" onPress={() => router.push('/signup')} />
       </Row>
+      <Button kind="link" label="Police or tollgate? Check a document" onPress={() => router.push('/verify')} />
     </Card>
   );
 
@@ -98,7 +99,8 @@ function Welcome({ wide }: { wide: boolean }) {
           {[
             'Log in with your national ID number',
             'Keep all your cars in one place',
-            'Compare insurers and renew in minutes (coming soon)',
+            'Digital copies with a QR code for roadblocks',
+            'Compare insurers and renew in minutes',
           ].map((t) => (
             <Text key={t} style={{ color: c.brandInk, fontSize: 16 }}>
               {'✓'}  {t}

@@ -4,6 +4,7 @@ import { AccountButton } from '../../../components/AccountButton';
 import { Body, Button, Card, ErrorText, Loading, Plate, Row, Screen, StatusPill, Title } from '../../../components/ui';
 import { APP } from '../../../config';
 import { statusLine } from '../../../lib/status';
+import { useCatalog } from '../../../lib/payments';
 import { useCar } from '../../../lib/useCars';
 import { formatPlate, todayIso, validityState } from '../../../lib/validation';
 import { fonts, radius, useColors, useIsWide } from '../../../theme';
@@ -12,6 +13,7 @@ export default function CarHome() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { car, error } = useCar(id);
   const wide = useIsWide();
+  const catalog = useCatalog();
 
   if (error) return <Screen back><ErrorText>{error}</ErrorText></Screen>;
   if (car === undefined) return <Loading />;
@@ -24,8 +26,8 @@ export default function CarHome() {
     );
 
   const today = todayIso();
-  const hasInsurer = !!car.current_insurer;
-  const go = (what: string) => router.push({ pathname: '/soon', params: { what, car: car.id } });
+  const hasInsurer = !!car.insurer_id && !!car.cover;
+  const go = (mode: 'licence' | 'renew' | 'both') => router.push({ pathname: '/cars/[id]/pay', params: { id: car.id, mode } });
 
   return (
     <Screen back width="wide" right={<AccountButton />}>
@@ -48,7 +50,7 @@ export default function CarHome() {
           detail={car.current_insurer ?? 'No insurer added'}
           today={today}
         />
-        <StatusBox label="ZINARA + radio licence" iso={car.licence_expires_on} detail="Light vehicle" today={today} />
+        <StatusBox label="ZINARA + radio licence" iso={car.licence_expires_on} detail={catalog?.classes.find((c) => c.id === car.vehicle_class)?.name ?? 'Light vehicle'} today={today} />
       </View>
 
       <View style={{ flexDirection: wide ? 'row' : 'column', flexWrap: wide ? 'wrap' : 'nowrap', gap: 12 }}>
@@ -56,14 +58,21 @@ export default function CarHome() {
         <Tile
           n={2}
           title="Pay my insurance"
-          text={hasInsurer ? `Renew with ${car.current_insurer}` : 'Add your insurer first (Edit car)'}
+          text={hasInsurer ? `Renew with ${car.current_insurer}` : car.current_insurer ? `${car.current_insurer} isn\u2019t listed yet. Compare quotes instead` : 'Add your insurer first (Edit car)'}
           onPress={() => go('renew')}
           disabled={!hasInsurer}
           wide={wide}
         />
         <Tile n={3} title="Do both at once" text="Licence and insurance in one payment" onPress={() => go('both')} disabled={!hasInsurer} hero wide={wide} />
-        <Tile n={4} title="See other quotes" text={`Compare insurers for your ${car.make} ${car.model}`} onPress={() => go('quotes')} wide={wide} />
+        <Tile
+          n={4}
+          title="See other quotes"
+          text={`Compare insurers for your ${car.make} ${car.model}`}
+          onPress={() => router.push({ pathname: '/cars/[id]/quotes', params: { id: car.id } })}
+          wide={wide}
+        />
       </View>
+      <Button testID="car-documents" kind="ghost" label="My documents for this car" onPress={() => router.push({ pathname: '/documents', params: { car: car.id } })} />
     </Screen>
   );
 }

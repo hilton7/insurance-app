@@ -1,3 +1,4 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { Session } from '@supabase/supabase-js';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { isDatabaseConfigured } from '../config';
@@ -120,6 +121,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
       },
       async signOut() {
+        // Don't leave someone's documents on a shared phone.
+        await AsyncStorage.removeItem('documents-v1').catch(() => {});
         await supabase.auth.signOut();
         setProfile(null);
       },

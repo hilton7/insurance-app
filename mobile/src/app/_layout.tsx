@@ -40,10 +40,18 @@ function Screens() {
         <Stack.Screen name="cars/add" options={{ title: `Add a car · ${APP.name}` }} />
         <Stack.Screen name="cars/[id]/index" />
         <Stack.Screen name="cars/[id]/edit" options={{ title: `Edit car · ${APP.name}` }} />
-        <Stack.Screen name="soon" />
+        <Stack.Screen name="cars/[id]/pay" />
+        <Stack.Screen name="cars/[id]/quotes" />
+        <Stack.Screen name="checkout/[orderId]" options={{ title: `Checkout \u00b7 ${APP.name}`, gestureEnabled: false }} />
+        <Stack.Screen name="orders/[orderId]" options={{ title: `Receipt \u00b7 ${APP.name}`, gestureEnabled: false }} />
+        <Stack.Screen name="documents/index" options={{ title: `My documents \u00b7 ${APP.name}` }} />
+        <Stack.Screen name="documents/[docId]" />
         <Stack.Screen name="other" options={{ title: `Pay for someone else · ${APP.name}` }} />
         <Stack.Screen name="account" options={{ title: `My account · ${APP.name}` }} />
       </Stack.Protected>
+      {/* Open to everyone: checking a digital copy's QR code */}
+      <Stack.Screen name="verify/index" options={{ title: `Check a document \u00b7 ${APP.name}` }} />
+      <Stack.Screen name="verify/[code]" options={{ title: `Check a document \u00b7 ${APP.name}` }} />
     </Stack>
   );
 }

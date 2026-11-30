@@ -1,9 +1,11 @@
-# Try Chengetai (Stage 1)
+# Try Chengetai
 
-Stage 1 is the real app's first version: you can create an account with your national
-ID number, log in, reset a forgotten password, and add, edit and remove your cars.
-Everything is saved in a real database. The four payment options on each car show
-"Not ready yet" for now; they come in Stages 2 to 4.
+You can create an account with your national ID number, add your cars, see prices from
+several insurers, pay for ZINARA and radio licences and insurance (in **test mode**, so
+no real money moves), get digital copies with a QR code and a collection code, and pay
+for someone else's car by its number plate.
+
+Insurers, prices and fees are **sample data** until real agreements are signed.
 
 The same code runs as an **Android app**, an **iPhone app**, and a **website** for PC.
 
@@ -112,6 +114,23 @@ If the phone can't connect (for example, on office Wi-Fi), stop the terminal wit
 
 ---
 
+## Updating the database after a new version
+
+When a new version adds to the database, paste the latest **`supabase/setup.sql`** into
+Supabase's SQL Editor again and click **Run**. It only adds what's missing and keeps all
+your accounts, cars and payments.
+
+## Changing the sample prices
+
+In Supabase, open **Table Editor**:
+- **insurers**: each insurer's name, third party price for a light vehicle for 4 months
+  (`tp_4m`), comprehensive rate per year (`comp_rate`, 0.045 = 4.5% of the car's value),
+  excess and perks. Untick `active` to hide one.
+- **vehicle_classes**: the ZINARA (`zinara_4m`) and radio (`radio_4m`) fees for 4 months
+  for each type of vehicle.
+
+The app uses the new prices straight away.
+
 ## Testing "Forgot password?"
 
 We haven't connected an SMS company yet (that's a later step), so reset codes don't
@@ -126,17 +145,23 @@ Only you can see this table in Supabase. Customers can't.
 
 ## Renaming the app
 
-The name "Chengetai" lives in one file: **`mobile/brand.json`**. Change the name there and
-every screen, the phone's app name and the website title all follow.
+The name "Chengetai" lives in **`mobile/brand.json`**. Change the name there and every
+screen, the phone's app name and the website title all follow. The letters at the start
+of collection codes ("CHG") are set in `supabase/setup.sql` (search for `code_prefix`).
 
-## What's in Stage 1 (and what isn't yet)
+## What works now (and what isn't yet)
 
 | Works now | Comes later |
 |---|---|
-| Create account with national ID number, full name, mobile number and password | SMS sending for reset codes (needs an SMS company) |
-| Log in with ID number and password; stays logged in | Locking an account after many wrong passwords (Supabase already slows down repeated tries) |
-| Forgot password with a 6-digit code (5 wrong tries and the code stops working; codes expire after 15 minutes) | SMS alert when someone logs in from a new phone |
-| Add, edit and remove cars by number plate | Quotes and ZINARA fees (Stage 2), payments (Stage 3) |
-| Car page showing whether insurance and licence are still valid, with the four options | Pay for someone else, digital copies, collection codes (Stage 4) |
-| Change your phone number, log out | |
-| Phone layout and PC layout from the same code | App store versions (Stage 6) |
+| Create account with national ID number, name, mobile number and password | SMS sending (messages wait in the sms_outbox table for now) |
+| Log in with ID number and password; forgot password with a 6-digit code | Locking an account after many wrong passwords |
+| Add, edit and remove cars, with vehicle type, insurer and cover | |
+| Pay ZINARA and radio licence (4, 8 or 12 months, late penalty if expired) | Real ZINARA and ZBC fees |
+| Renew your current insurance, or both at once | Real insurer prices |
+| Compare quotes from 5 sample insurers: third party, fire & theft, comprehensive | |
+| Checkout with EcoCash, InnBucks or card in **test mode** | Real payments through Paynow (needs a Paynow merchant account) |
+| Digital copies with a QR code, saved on the phone for use without internet | ZINARA and police agreeing to accept digital copies |
+| Collection code for the paper copy | Branch staff page to look up and mark codes as collected |
+| Pay for someone else by number plate; owner gets documents, payer gets receipt; SMS invite if the car isn't found | Looking up cars that aren't in the app (needs ZINARA access) |
+| QR check page for police and tollgates (no login, shows nothing about the owner) | Staff dashboard for orders |
+| Phone layout and PC layout from the same code | App store versions |

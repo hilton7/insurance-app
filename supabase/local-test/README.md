@@ -9,7 +9,10 @@ PostgreSQL database on your own machine, with no Supabase account needed.
   `../setup.sql` are really applied. It is a test helper, not a copy of PostgREST.
 - `api-test.mjs` checks sign-up, ID-number login, car privacy between customers and the
   whole forgot-password flow (31 checks).
-- `e2e.js` clicks through the app in a browser at phone size and PC size.
+- `api-test-stage2.mjs` checks prices, orders, test payments, documents, plate lookup and
+  the public QR check, including who can see what.
+- `e2e.js` (Stage 1) and `e2e-stage2.js` (Stage 2) click through the app in a browser at
+  phone size and PC size.
 
 ## Running it
 
@@ -22,7 +25,7 @@ PostgreSQL database on your own machine, with no Supabase account needed.
    It creates the `auth` tables itself.
 3. `psql -f ../setup.sql`
 4. `npm i pg @supabase/supabase-js playwright`, then `node server.js &`
-5. `node server.js anon > anon.txt` (prints a key for the app), then `node api-test.mjs`
+5. `node server.js anon > anon.txt` (prints a key for the app), then `node api-test.mjs` and `node api-test-stage2.mjs`
 6. For the browser test, start the app with
    `EXPO_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321 EXPO_PUBLIC_SUPABASE_KEY=$(cat anon.txt) npx expo start --web`
-   and run `node e2e.js`.
+   and run `node e2e.js` and `node e2e-stage2.js`.

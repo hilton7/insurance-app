@@ -1,7 +1,7 @@
 const { chromium } = require('playwright');
 const pg = require('pg');
 const db = new pg.Pool({ host: '127.0.0.1', port: 54322, user: 'postgres', database: 'app' });
-const S = process.env.SHOTS_DIR || './shots/';
+const S = '/tmp/claude-0/shots/';
 (async () => {
   const browser = await chromium.launch();
   const errors = [];
@@ -31,14 +31,14 @@ const S = process.env.SHOTS_DIR || './shots/';
     await page.screenshot({ path: S + name + '-3-no-cars.png' });
     await t('add-first-car').click();
     await t('car-plate').fill(plate.toLowerCase()); await t('car-make').fill('Honda'); await t('car-model').fill('Fit');
-    await t('car-year').fill('2012'); await t('car-value').fill('5500'); await t('car-insurer').fill('Zimnat');
+    await t('car-year').fill('2012'); await t('car-value').fill('5500'); await t('car-insurer-__other').click(); await t('car-other-insurer').fill('Zimnat');
     await t('car-ins-until').fill('15/12/2026'); await t('car-lic-until').fill('31/01/2026');
     await page.screenshot({ path: S + name + '-4-add-car.png' });
     await t('car-submit').click();
     await t('option-4').waitFor();
     await page.screenshot({ path: S + name + '-5-car-home.png' });
     await t('option-4').click();
-    await vis('Coming in Stage 2.').waitFor();
+    await vis('Quotes for your').waitFor();
     await page.goBack();
     await t('edit-car').click();
     await t('car-model').fill('Fit Hybrid'); await t('car-submit').click();

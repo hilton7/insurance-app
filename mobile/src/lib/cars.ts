@@ -1,6 +1,8 @@
 import { supabase } from './supabase';
 import { normalizePlate } from './validation';
 
+export type Cover = 'tp' | 'tpft' | 'comp';
+
 export type Car = {
   id: string;
   plate: string;
@@ -9,6 +11,9 @@ export type Car = {
   year: number | null;
   value_usd: number | null;
   current_insurer: string | null;
+  vehicle_class: string;
+  insurer_id: string | null;
+  cover: Cover | null;
   insurance_expires_on: string | null;
   licence_expires_on: string | null;
   created_at: string;
@@ -17,7 +22,7 @@ export type Car = {
 export type CarInput = Omit<Car, 'id' | 'created_at'>;
 
 const COLUMNS =
-  'id, plate, make, model, year, value_usd, current_insurer, insurance_expires_on, licence_expires_on, created_at';
+  'id, plate, make, model, year, value_usd, current_insurer, vehicle_class, insurer_id, cover, insurance_expires_on, licence_expires_on, created_at';
 
 function carError(error: { code?: string; message?: string }): Error {
   if (error.code === '23505') return new Error('You already have a car with this number plate.');

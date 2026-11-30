@@ -83,10 +83,10 @@ function TopBar({ back, right }: { back?: boolean; right?: ReactNode }) {
 
 // ---------- Text ----------
 
-export function Title({ children, style }: { children: ReactNode; style?: StyleProp<TextStyle> }) {
+export function Title({ children, style, testID }: { children: ReactNode; style?: StyleProp<TextStyle>; testID?: string }) {
   const c = useColors();
   return (
-    <Text accessibilityRole="header" style={[styles.title, { color: c.fg, fontFamily: fonts.display }, style]}>
+    <Text testID={testID} accessibilityRole="header" style={[styles.title, { color: c.fg, fontFamily: fonts.display }, style]}>
       {children}
     </Text>
   );
@@ -97,10 +97,10 @@ export function Subtitle({ children }: { children: ReactNode }) {
   return <Text style={[styles.h3, { color: c.fg, fontFamily: fonts.display }]}>{children}</Text>;
 }
 
-export function Body({ children, muted, small, style }: { children: ReactNode; muted?: boolean; small?: boolean; style?: StyleProp<TextStyle> }) {
+export function Body({ children, muted, small, style, testID }: { children: ReactNode; muted?: boolean; small?: boolean; style?: StyleProp<TextStyle>; testID?: string }) {
   const c = useColors();
   return (
-    <Text style={[{ color: muted ? c.muted : c.fg, fontSize: small ? 13 : 15, lineHeight: small ? 18 : 22, fontFamily: fonts.body }, style]}>
+    <Text testID={testID} style={[{ color: muted ? c.muted : c.fg, fontSize: small ? 13 : 15, lineHeight: small ? 18 : 22, fontFamily: fonts.body }, style]}>
       {children}
     </Text>
   );
@@ -218,7 +218,7 @@ export function Row({ children, gap = 12, wrap, style }: { children: ReactNode; 
 export function Card({ children, style, onPress, testID }: { children: ReactNode; style?: StyleProp<ViewStyle>; onPress?: () => void; testID?: string }) {
   const c = useColors();
   const base = [styles.card, { backgroundColor: c.surface, borderColor: c.line }, style];
-  if (!onPress) return <View style={base}>{children}</View>;
+  if (!onPress) return <View testID={testID} style={base}>{children}</View>;
   return (
     <Pressable
       testID={testID}
