@@ -11,6 +11,8 @@
 --   sms_outbox            text messages waiting to be sent (password reset codes)
 --   password_reset_codes  one-time codes for "Forgot password?"
 --   request_password_reset / reset_password_with_code   the reset steps
+--   rate_limit_hits       speed limits against guessing and SMS spam
+--   app_settings          switches, e.g. test_payments (turn 'off' before launch)
 --
 -- Customers log in with their national ID number. Behind the scenes the
 -- login service needs an email-style username, so the app turns the ID
@@ -47,7 +49,7 @@ create policy "Customers can update their own profile"
   with check ((select auth.uid()) = id);
 
 -- Customers may change their name and phone, but never their ID number.
-revoke insert, update, delete on public.profiles from anon, authenticated;
+revoke all on public.profiles from anon, authenticated;
 grant select on public.profiles to authenticated;
 grant update (full_name, phone) on public.profiles to authenticated;
 
@@ -84,6 +86,31 @@ drop trigger if exists on_auth_user_created on auth.users;
 create trigger on_auth_user_created
   after insert on auth.users
   for each row execute function public.handle_new_user();
+
+-- A customer's login is their ID number, so it can never be swapped for
+-- someone else's (for example to take an ID number before its owner joins).
+create or replace function public.block_login_change()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if old.email like '%@users.insurance-app.internal'
+     and (new.email is distinct from old.email
+          or (coalesce(new.email_change, '') <> '' and new.email_change is distinct from old.email_change)) then
+    raise exception 'The ID number on an account cannot be changed' using errcode = 'check_violation';
+  end if;
+  return new;
+end;
+$$;
+
+revoke all on function public.block_login_change() from public, anon, authenticated;
+
+drop trigger if exists on_auth_user_login_change on auth.users;
+create trigger on_auth_user_login_change
+  before update of email, email_change on auth.users
+  for each row execute function public.block_login_change();
 
 -- ---------------------------------------------------------------------
 -- Cars
@@ -131,7 +158,7 @@ create policy "Customers can remove their own cars"
   on public.cars for delete to authenticated
   using ((select auth.uid()) = owner_id);
 
-revoke all on public.cars from anon;
+revoke all on public.cars from anon, authenticated;
 grant select, insert, update, delete on public.cars to authenticated;
 
 create or replace function public.touch_updated_at()
@@ -174,6 +201,77 @@ alter table public.sms_outbox enable row level security;
 revoke all on public.sms_outbox from anon, authenticated;
 
 -- ---------------------------------------------------------------------
+-- Speed limits, so nobody can hammer the app: guessing ID numbers,
+-- sending thousands of SMS messages (which cost money), or listing every
+-- number plate. Only the database itself uses this table.
+-- ---------------------------------------------------------------------
+
+create table if not exists public.rate_limit_hits (
+  id         bigint generated always as identity primary key,
+  bucket     text not null,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists rate_limit_hits_bucket_idx on public.rate_limit_hits (bucket, created_at desc);
+alter table public.rate_limit_hits enable row level security;
+revoke all on public.rate_limit_hits from anon, authenticated;
+
+-- The internet address the request came from (best effort: it can be
+-- faked, so every limit by address also has a limit for everyone together).
+create or replace function public.request_ip()
+returns text
+language sql
+stable
+set search_path = ''
+as $$
+  select coalesce(
+    nullif(trim(split_part(coalesce(nullif(current_setting('request.headers', true), '')::json ->> 'x-forwarded-for', ''), ',', 1)), ''),
+    'unknown');
+$$;
+
+-- True (and counts this try) when `p_bucket` has had fewer than `p_max`
+-- tries in the last `p_window`; false when it is over the limit.
+create or replace function public.rate_ok(p_bucket text, p_max integer, p_window interval)
+returns boolean
+language plpgsql
+volatile
+set search_path = ''
+as $$
+begin
+  if (select count(*) from public.rate_limit_hits
+      where bucket = p_bucket and created_at > now() - p_window) >= p_max then
+    return false;
+  end if;
+  insert into public.rate_limit_hits (bucket) values (p_bucket);
+  delete from public.rate_limit_hits where bucket = p_bucket and created_at < now() - interval '2 days';
+  return true;
+end;
+$$;
+
+revoke all on function public.request_ip() from public, anon, authenticated;
+revoke all on function public.rate_ok(text, integer, interval) from public, anon, authenticated;
+
+-- ---------------------------------------------------------------------
+-- Switches you can flip without changing the app.
+--   test_payments  'on' lets the app pretend to pay (no real money).
+--                  Set it to 'off' BEFORE real customers use the app,
+--                  otherwise anyone could make free "paid" documents.
+-- ---------------------------------------------------------------------
+
+create table if not exists public.app_settings (
+  key   text primary key,
+  value text not null,
+  note  text
+);
+
+insert into public.app_settings (key, value, note) values
+  ('test_payments', 'on', 'Test payments with no real money. Set to off before real customers use the app.')
+on conflict (key) do nothing;
+
+alter table public.app_settings enable row level security;
+revoke all on public.app_settings from anon, authenticated;
+
+-- ---------------------------------------------------------------------
 -- Forgot password: one-time SMS codes
 -- ---------------------------------------------------------------------
 
@@ -194,7 +292,10 @@ revoke all on public.password_reset_codes from anon, authenticated;
 
 -- Step 1: the customer types their ID number. We make a 6-digit code, keep
 -- a scrambled copy of it, and queue an SMS to the phone on their account.
--- Returns the phone number with the middle hidden, e.g. "+263 77 *** 4567".
+-- Returns the phone number with most of it hidden, e.g. "+263 77 *** **67",
+-- or the reason it didn't work: ERR:NO_ACCOUNT, ERR:TOO_SOON, ERR:TOO_MANY
+-- or ERR:BUSY. (It returns a reason instead of stopping with an error so
+-- that every try is counted towards the speed limits.)
 create or replace function public.request_password_reset(p_national_id text)
 returns text
 language plpgsql
@@ -207,9 +308,16 @@ declare
   v_code    text;
   v_recent  integer;
 begin
+  -- Stop anyone trying lots of ID numbers to see who has an account, and
+  -- cap the SMS messages this can send in an hour.
+  if not public.rate_ok('reset-ip:' || public.request_ip(), 10, interval '1 hour')
+     or not public.rate_ok('reset-all', 300, interval '1 hour') then
+    return 'ERR:BUSY';
+  end if;
+
   select * into v_profile from public.profiles where national_id = v_id;
   if not found then
-    raise exception 'NO_ACCOUNT' using hint = 'There is no account with this ID number.';
+    return 'ERR:NO_ACCOUNT';
   end if;
 
   -- Slow down anyone trying lots of codes: one every minute, five a day.
@@ -217,13 +325,13 @@ begin
     select 1 from public.password_reset_codes
     where user_id = v_profile.id and created_at > now() - interval '1 minute'
   ) then
-    raise exception 'TOO_SOON' using hint = 'Please wait a minute before asking for another code.';
+    return 'ERR:TOO_SOON';
   end if;
 
   select count(*) into v_recent from public.password_reset_codes
   where user_id = v_profile.id and created_at > now() - interval '1 day';
   if v_recent >= 5 then
-    raise exception 'TOO_MANY' using hint = 'Too many codes today. Please try again tomorrow or contact us.';
+    return 'ERR:TOO_MANY';
   end if;
 
   -- Any earlier codes stop working once a new one is sent.
@@ -242,7 +350,7 @@ begin
     'password_reset'
   );
 
-  return '+263 ' || substr(v_profile.phone, 5, 2) || ' *** ' || right(v_profile.phone, 4);
+  return '+263 ' || substr(v_profile.phone, 5, 2) || ' *** **' || right(v_profile.phone, 2);
 end;
 $$;
 
@@ -252,7 +360,7 @@ drop function if exists public.check_reset_code(text, text);
 -- right and still fresh, the password changes and they are logged out on
 -- every other phone.
 -- Returns 'OK', or the reason it didn't work: NO_ACCOUNT, WEAK_PASSWORD,
--- CODE_EXPIRED, CODE_LOCKED or WRONG_CODE. (It returns a reason instead of
+-- CODE_EXPIRED, CODE_LOCKED, WRONG_CODE or BUSY. (It returns a reason instead of
 -- stopping with an error so that wrong tries are counted and saved: after
 -- 5 wrong tries the code stops working.)
 create or replace function public.reset_password_with_code(p_national_id text, p_code text, p_new_password text)
@@ -266,6 +374,10 @@ declare
   v_user_id uuid;
   v_row     public.password_reset_codes%rowtype;
 begin
+  if not public.rate_ok('resetcode-ip:' || public.request_ip(), 30, interval '1 hour') then
+    return 'BUSY';
+  end if;
+
   select id into v_user_id from public.profiles where national_id = v_id;
   if v_user_id is null then
     return 'NO_ACCOUNT';
@@ -298,7 +410,7 @@ begin
   update public.password_reset_codes set used_at = now() where id = v_row.id;
 
   update auth.users
-  set encrypted_password = extensions.crypt(p_new_password, extensions.gen_salt('bf')),
+  set encrypted_password = extensions.crypt(p_new_password, extensions.gen_salt('bf', 10)),
       updated_at = now()
   where id = v_user_id;
 
@@ -371,7 +483,7 @@ drop policy if exists "Anyone can read vehicle classes" on public.vehicle_classe
 create policy "Anyone can read vehicle classes" on public.vehicle_classes for select to anon, authenticated using (true);
 drop policy if exists "Anyone can read insurers" on public.insurers;
 create policy "Anyone can read insurers" on public.insurers for select to anon, authenticated using (true);
-revoke insert, update, delete on public.vehicle_classes, public.insurers from anon, authenticated;
+revoke all on public.vehicle_classes, public.insurers from anon, authenticated;
 grant select on public.vehicle_classes, public.insurers to anon, authenticated;
 
 -- Cars get a vehicle type, an insurer from the list, and the type of cover.
@@ -596,9 +708,16 @@ drop policy if exists "Owners can see their documents" on public.documents;
 create policy "Owners can see their documents" on public.documents for select to authenticated
   using ((select auth.uid()) = owner_id);
 
+-- Test-mode documents must never pass as real ones at a roadblock.
+alter table public.documents add column if not exists test_mode boolean not null default true;
+
 -- Orders and documents are only made by the functions below, never directly.
+-- The car owner can see an order someone else paid, but not the payer's
+-- account or the phone number they paid with.
 revoke all on public.orders, public.documents from anon, authenticated;
-grant select on public.orders, public.documents to authenticated;
+grant select (id, ref, plate, vehicle, car_id, for_other, items, total, status, method,
+              payment_ref, test_mode, collection_code, paid_at, created_at) on public.orders to authenticated;
+grant select on public.documents to authenticated;
 
 -- Short random codes using letters and numbers that are hard to mix up.
 create or replace function public.random_code(p_len integer)
@@ -675,6 +794,9 @@ declare
   v_until date;
 begin
   if auth.uid() is null then raise exception 'NOT_LOGGED_IN'; end if;
+  if coalesce((select value from public.app_settings where key = 'test_payments'), 'off') <> 'on' then
+    raise exception 'TEST_PAYMENTS_OFF' using hint = 'Test payments are switched off.';
+  end if;
   select * into v_order from public.orders where id = p_order_id and payer_id = auth.uid() for update;
   if not found then raise exception 'NO_ORDER'; end if;
   if v_order.status = 'paid' then return v_order; end if;
@@ -703,7 +825,7 @@ begin
     continue when v_item ->> 'kind' = 'penalty';
     v_until := (v_item ->> 'until')::date;
     insert into public.documents (order_id, car_id, owner_id, kind, title, detail, plate, vehicle, insurer_id, cover,
-                                  valid_from, valid_until, verify_code, collection_code)
+                                  valid_from, valid_until, verify_code, collection_code, test_mode)
     values (
       v_order.id, v_car.id, v_car.owner_id, v_item ->> 'kind',
       case v_item ->> 'kind' when 'insurance' then 'Motor insurance certificate' when 'zinara' then 'ZINARA vehicle licence' else 'ZBC radio licence' end,
@@ -713,7 +835,8 @@ begin
       (date_trunc('month', v_until) - make_interval(months => (v_item ->> 'months')::int - 1))::date,
       v_until,
       public.random_code(10),
-      v_code
+      v_code,
+      v_order.test_mode
     );
     if v_item ->> 'kind' = 'insurance' then
       update public.cars set insurance_expires_on = v_until, insurer_id = v_item ->> 'insurer_id', cover = v_item ->> 'cover',
@@ -754,7 +877,8 @@ as $$
   select jsonb_build_object(
     'title', d.title, 'detail', d.detail, 'plate', d.plate, 'vehicle', d.vehicle,
     'insurer', i.name, 'cover', d.cover, 'valid_from', d.valid_from, 'valid_until', d.valid_until,
-    'valid', current_date between d.valid_from and d.valid_until,
+    'valid', not d.test_mode and current_date between d.valid_from and d.valid_until,
+    'test', d.test_mode,
     'starts_later', current_date < d.valid_from,
     'collected', d.collected_at is not null)
   from public.documents d
@@ -766,22 +890,32 @@ $$;
 -- the payer needs (make, model, what's due), never the owner's details.
 create or replace function public.lookup_plate(p_plate text)
 returns jsonb
-language sql
-stable
+language plpgsql
+volatile
 security definer
 set search_path = ''
 as $$
-  select case when auth.uid() is null then null else (
-    select jsonb_build_object(
+declare
+  v_result jsonb;
+begin
+  if auth.uid() is null then return null; end if;
+  -- Enough for real use, too few to list every car in the country.
+  if not public.rate_ok('plate:' || auth.uid(), 30, interval '1 hour') then
+    raise exception 'TOO_MANY' using hint = 'You have looked up a lot of number plates. Please try again in an hour.';
+  end if;
+  select jsonb_build_object(
       'car_id', c.id, 'plate', c.plate, 'make', c.make, 'model', c.model, 'year', c.year,
       'vehicle_class', c.vehicle_class, 'insurer_id', c.insurer_id, 'insurer_name', i.name, 'cover', c.cover,
       'insurance_expires_on', c.insurance_expires_on, 'licence_expires_on', c.licence_expires_on,
       'is_mine', c.owner_id = auth.uid())
+    into v_result
     from public.cars c
     left join public.insurers i on i.id = c.insurer_id
     where c.plate = upper(regexp_replace(coalesce(p_plate, ''), '[^0-9A-Za-z]', '', 'g'))
     order by (c.owner_id = auth.uid()) desc, c.updated_at desc
-    limit 1) end;
+    limit 1;
+  return v_result;
+end;
 $$;
 
 -- When a car isn't found: text the owner an invitation to join.
@@ -800,7 +934,13 @@ begin
   if (select count(*) from public.sms_outbox where purpose = 'invite:' || auth.uid() and created_at > now() - interval '1 day') >= 5 then
     raise exception 'TOO_MANY' using hint = 'You can send 5 invites a day.';
   end if;
+  if not public.rate_ok('invite-all', 300, interval '1 day') then
+    raise exception 'TOO_MANY' using hint = 'Invites are busy right now. Please try again tomorrow.';
+  end if;
   select split_part(full_name, ' ', 1) into v_name from public.profiles where id = auth.uid();
+  -- The name goes into an SMS to a stranger, so allow only a plain first
+  -- name (no links or phone numbers someone could use to trick people).
+  if v_name !~ '^[A-Za-z][A-Za-z''-]{0,29}$' then v_name := null; end if;
   insert into public.sms_outbox (phone, body, purpose)
   values (p_phone,
           coalesce(v_name, 'Someone') || ' wants to pay the licence or insurance for your car ' ||

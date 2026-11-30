@@ -67,11 +67,11 @@ ok(r.data.session, 'right password logs in');
 
 // reset
 r = await anonC.rpc('request_password_reset', { p_national_id: '000000000A00' });
-ok(r.error?.message === 'NO_ACCOUNT', 'unknown id: ' + JSON.stringify(r.error));
+ok(r.data === 'ERR:NO_ACCOUNT', 'unknown id: ' + JSON.stringify(r));
 r = await anonC.rpc('request_password_reset', { p_national_id: '632214587F42' });
-ok(r.data === '+263 77 *** 4567', 'reset requested: ' + JSON.stringify(r));
+ok(r.data === '+263 77 *** **67', 'reset requested: ' + JSON.stringify(r));
 r = await anonC.rpc('request_password_reset', { p_national_id: '632214587F42' });
-ok(r.error?.message === 'TOO_SOON', 'second request too soon');
+ok(r.data === 'ERR:TOO_SOON', 'second request too soon');
 const sms = (await db.query("select body from sms_outbox order by id desc limit 1")).rows[0].body;
 const code = sms.match(/\d{6}/)[0];
 for (let i = 0; i < 5; i++) {
