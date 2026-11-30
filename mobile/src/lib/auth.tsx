@@ -1,7 +1,7 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { Session } from '@supabase/supabase-js';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { isDatabaseConfigured } from '../config';
+import { clearSavedDocuments } from './payments';
 import { supabase } from './supabase';
 import { nationalIdToLoginEmail, normalizeNationalId, normalizeZimPhone } from './validation';
 
@@ -122,7 +122,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       },
       async signOut() {
         // Don't leave someone's documents on a shared phone.
-        await AsyncStorage.removeItem('documents-v1').catch(() => {});
+        await clearSavedDocuments();
         await supabase.auth.signOut();
         setProfile(null);
       },
@@ -144,13 +144,24 @@ export function useAuth(): AuthState {
 
 // ---------- Forgot password ----------
 
-/** Sends a reset code by SMS. Returns the phone number with the middle hidden. */
+const REQUEST_REASONS: Record<string, string> = {
+  'ERR:NO_ACCOUNT': 'There is no account with this ID number.',
+  'ERR:TOO_SOON': 'Please wait a minute before asking for another code.',
+  'ERR:TOO_MANY': 'Too many codes today. Please try again tomorrow or contact us.',
+  'ERR:BUSY': 'Too many tries in a short time. Please wait an hour and try again.',
+};
+
+/** Sends a reset code by SMS. Returns the phone number with most of it hidden. */
 export async function requestPasswordReset(nationalId: string): Promise<string> {
   const { data, error } = await supabase.rpc('request_password_reset', {
     p_national_id: normalizeNationalId(nationalId),
   });
   if (error) throw error;
-  return data as string;
+  const result = data as string;
+  if (result.startsWith('ERR:')) {
+    throw { hint: REQUEST_REASONS[result] ?? 'We couldn’t send a code. Please try again.' };
+  }
+  return result;
 }
 
 const RESET_REASONS: Record<string, string> = {
@@ -159,6 +170,7 @@ const RESET_REASONS: Record<string, string> = {
   CODE_EXPIRED: 'This code has expired. Go back and ask for a new one.',
   CODE_LOCKED: 'Too many wrong tries. Go back and ask for a new code.',
   WRONG_CODE: 'That code is not right. Check the SMS and try again.',
+  BUSY: 'Too many tries in a short time. Please wait an hour and try again.',
 };
 
 export async function resetPasswordWithCode(nationalId: string, code: string, newPassword: string): Promise<void> {

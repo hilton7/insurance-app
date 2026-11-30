@@ -196,29 +196,39 @@ export type Doc = {
   collection_code: string;
   collected_at: string | null;
   created_at: string;
+  test_mode: boolean;
 };
 
 const DOCS_KEY = 'documents-v1';
 const DOC_COLUMNS =
-  'id, order_id, car_id, kind, title, detail, plate, vehicle, insurer_id, cover, valid_from, valid_until, verify_code, collection_code, collected_at, created_at';
+  'id, order_id, car_id, kind, title, detail, plate, vehicle, insurer_id, cover, valid_from, valid_until, verify_code, collection_code, collected_at, created_at, test_mode';
+
+/** The saved copy belongs to one account, so another login never sees it. */
+async function docsKey(): Promise<string | null> {
+  const { data } = await supabase.auth.getSession();
+  const userId = data.session?.user.id;
+  return userId ? `${DOCS_KEY}:${userId}` : null;
+}
 
 /**
  * All the customer's documents, newest first. A copy is kept on the phone so
  * they still open with no internet (for example at a roadblock).
  */
 export async function listDocuments(): Promise<{ docs: Doc[]; offline: boolean }> {
+  const key = await docsKey();
   const { data, error } = await supabase.from('documents').select(DOC_COLUMNS).order('created_at', { ascending: false });
   if (!error && data) {
-    AsyncStorage.setItem(DOCS_KEY, JSON.stringify(data)).catch(() => {});
+    if (key) AsyncStorage.setItem(key, JSON.stringify(data)).catch(() => {});
     return { docs: data as Doc[], offline: false };
   }
-  const saved = await AsyncStorage.getItem(DOCS_KEY).catch(() => null);
+  const saved = key ? await AsyncStorage.getItem(key).catch(() => null) : null;
   if (saved) return { docs: JSON.parse(saved) as Doc[], offline: true };
   throw error ?? new Error('Could not load documents');
 }
 
 export async function clearSavedDocuments(): Promise<void> {
-  await AsyncStorage.removeItem(DOCS_KEY).catch(() => {});
+  const key = await docsKey();
+  await AsyncStorage.multiRemove(key ? [DOCS_KEY, key] : [DOCS_KEY]).catch(() => {});
 }
 
 export type Verification = {
@@ -233,6 +243,8 @@ export type Verification = {
   valid: boolean;
   starts_later: boolean;
   collected: boolean;
+  /** Made with a test payment (no real money): not a real document. */
+  test?: boolean;
 };
 
 export async function verifyDocument(code: string): Promise<Verification | null> {

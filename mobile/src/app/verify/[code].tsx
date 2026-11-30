@@ -33,6 +33,26 @@ export default function VerifyResult() {
     );
   }
 
+  if (result.test) {
+    return (
+      <Screen back>
+        <Card style={{ backgroundColor: c.badSoft, borderColor: c.bad, alignItems: 'center' }}>
+          <Title testID="verify-result" style={{ color: c.bad }}>TEST COPY: not valid</Title>
+          <Body>
+            This was made while the app was being tested, with no real payment. It is not real insurance or a real
+            licence.
+          </Body>
+        </Card>
+        <Card>
+          <Plate plate={result.plate} big />
+          <Subtitle>{result.vehicle}</Subtitle>
+          <Body muted small>{result.title}</Body>
+        </Card>
+        <Button kind="ghost" label="Check another" onPress={() => router.replace('/verify')} />
+      </Screen>
+    );
+  }
+
   const good = result.valid;
   return (
     <Screen back>

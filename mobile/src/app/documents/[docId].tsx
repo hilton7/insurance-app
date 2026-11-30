@@ -31,6 +31,9 @@ export default function DigitalCopy() {
     <Screen back>
       <Stack.Screen options={{ title: `${doc.title} · ${APP.name}` }} />
       {offline && <Notice tone="warn">You{'’'}re offline. This is the copy saved on this phone.</Notice>}
+      {doc.test_mode !== false && (
+        <Notice tone="warn">TEST COPY. Made with a test payment, so it is not real insurance or a real licence.</Notice>
+      )}
       <Card style={{ alignItems: 'center', gap: 14, borderColor: c.brand }}>
         <Body muted small style={{ fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.8 }}>Digital copy</Body>
         <Title style={{ textAlign: 'center' }}>{doc.title}</Title>
